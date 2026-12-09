@@ -55,7 +55,9 @@ nav.main a:hover{color:var(--blue)}
 .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
 .about-grid figure{margin:0}
 .about-grid img{border-radius:var(--radius);box-shadow:var(--shadow);aspect-ratio:4/3;object-fit:cover;width:100%}
-/* products */
+/* products: hidden on the homepage until the nav link is clicked (2026-12-09 Jason) */
+#products{display:none}
+#products.show{display:block}
 .prod-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
 .prod{border:1px solid var(--line);border-radius:var(--radius);padding:20px 18px;background:#fff}
 .prod h3{font-size:16px;margin:0 0 6px}
@@ -337,6 +339,22 @@ var open=links.classList.toggle('open');
 burger.setAttribute('aria-expanded',open?'true':'false');
 });
 links.addEventListener('click',function(e){ if(e.target.tagName==='A'){ links.classList.remove('open'); burger.setAttribute('aria-expanded','false');}});
+
+// Products section is hidden on the homepage; it appears only when a "产品体系" link is clicked.
+// Clicking "首页" hides it again.
+var prodSec=document.getElementById('products');
+document.querySelectorAll('a[href="#products"]').forEach(function(a){
+a.addEventListener('click',function(e){
+e.preventDefault();
+prodSec.classList.add('show');
+prodSec.scrollIntoView({behavior:'smooth'});
+});
+});
+document.querySelectorAll('a[href="#top"]').forEach(function(a){
+a.addEventListener('click',function(){
+prodSec.classList.remove('show');
+});
+});
 
 if('IntersectionObserver' in window &&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
 var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);}});},{threshold:.08});
