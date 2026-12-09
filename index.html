@@ -55,9 +55,10 @@ nav.main a:hover{color:var(--blue)}
 .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
 .about-grid figure{margin:0}
 .about-grid img{border-radius:var(--radius);box-shadow:var(--shadow);aspect-ratio:4/3;object-fit:cover;width:100%}
-/* products: hidden on the homepage until the nav link is clicked (2026-12-09 Jason) */
-#products{display:none}
-#products.show{display:block}
+/* Content sections are hidden on the homepage until their nav item is clicked (2026-12-09 Jason):
+   关于我们 -> #about; 产品体系 -> #products; 解决方案 -> #solutions + #workflow; 服务支持 -> #service + #faq */
+#about,#products,#solutions,#workflow,#service,#faq{display:none}
+#about.show,#products.show,#solutions.show,#workflow.show,#service.show,#faq.show{display:block}
 .prod-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
 .prod{border:1px solid var(--line);border-radius:var(--radius);padding:20px 18px;background:#fff}
 .prod h3{font-size:16px;margin:0 0 6px}
@@ -222,7 +223,7 @@ footer a:hover{color:#fff}
     </div>
   </section>
 
-  <section class="sec soft">
+  <section class="sec soft" id="workflow">
     <div class="wrap">
       <div class="sec-head reveal">
         <p class="eyebrow">数字化工作流</p>
@@ -340,20 +341,32 @@ burger.setAttribute('aria-expanded',open?'true':'false');
 });
 links.addEventListener('click',function(e){ if(e.target.tagName==='A'){ links.classList.remove('open'); burger.setAttribute('aria-expanded','false');}});
 
-// Products section is hidden on the homepage; it appears only when a "产品体系" link is clicked.
-// Clicking "首页" hides it again.
-var prodSec=document.getElementById('products');
-document.querySelectorAll('a[href="#products"]').forEach(function(a){
-a.addEventListener('click',function(e){
-e.preventDefault();
-prodSec.classList.add('show');
-prodSec.scrollIntoView({behavior:'smooth'});
-});
+// Content sections live behind their nav items; the homepage shows only hero + contact.
+// Clicking a nav item shows its group and hides the others; clicking 首页 hides all groups.
+var groups={
+  '#about':['about'],
+  '#products':['products'],
+  '#solutions':['solutions','workflow'],
+  '#service':['service','faq']
+};
+function hideAllGroups(){
+  Object.keys(groups).forEach(function(k){ groups[k].forEach(function(id){ document.getElementById(id).classList.remove('show'); }); });
+}
+function showGroup(ids){
+  hideAllGroups();
+  ids.forEach(function(id){ document.getElementById(id).classList.add('show'); });
+}
+Object.keys(groups).forEach(function(href){
+  document.querySelectorAll('a[href="'+href+'"]').forEach(function(a){
+    a.addEventListener('click',function(e){
+      e.preventDefault();
+      showGroup(groups[href]);
+      document.getElementById(groups[href][0]).scrollIntoView({behavior:'smooth'});
+    });
+  });
 });
 document.querySelectorAll('a[href="#top"]').forEach(function(a){
-a.addEventListener('click',function(){
-prodSec.classList.remove('show');
-});
+  a.addEventListener('click',function(){ hideAllGroups(); });
 });
 
 if('IntersectionObserver' in window &&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
