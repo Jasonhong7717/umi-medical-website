@@ -35,8 +35,9 @@ header.site{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.96);bo
 .header-in{display:flex;align-items:center;gap:26px;height:72px}
 .brand{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
 .brand img{height:42px;width:auto}
-.brand .cn{font-size:17px;font-weight:900;white-space:nowrap}
-.brand .en{font-size:9.5px;color:var(--muted);letter-spacing:.06em;white-space:nowrap}
+.brand-text{display:inline-block}
+.brand .cn{display:flex;justify-content:space-between;font-size:17px;font-weight:900;white-space:nowrap}
+.brand .en{display:flex;justify-content:space-between;column-gap:6px;font-size:10px;color:var(--muted);letter-spacing:.06em;white-space:nowrap}
 nav.main{display:flex;gap:26px}
 nav.main a{color:var(--ink);font-size:15px;font-weight:500;padding:6px 0}
 nav.main a:hover{color:var(--blue)}
@@ -143,7 +144,7 @@ footer a:hover{color:#fff}
   <div class="wrap header-in">
     <a class="brand" href="#top" aria-label="大连煜美医疗科技有限公司 首页">
       <img src="logo.png" alt="大连煜美医疗科技有限公司 logo">
-      <span><span class="cn">大连煜美医疗科技有限公司</span><br><span class="en">DALIAN YUMEI MEDICAL TECHNOLOGY CO., LTD.</span></span>
+      <span class="brand-text"><span class="cn"><span>大</span><span>连</span><span>煜</span><span>美</span><span>医</span><span>疗</span><span>科</span><span>技</span><span>有</span><span>限</span><span>公</span><span>司</span></span><span class="en"><span>DALIAN</span><span>YUMEI</span><span>MEDICAL</span><span>TECHNOLOGY</span><span>CO.,</span><span>LTD.</span></span></span>
     </a>
     <nav class="main" id="navLinks" aria-label="主导航">
       <a href="#top">首页</a>
@@ -276,7 +277,7 @@ footer a:hover{color:#fff}
         <h2>留个需求，我们联系你</h2>
         <div class="contact-card" style="margin-top:20px">
           <h3>大连煜美医疗科技有限公司</h3>
-          <p><b>地址：</b>大连市甘井子区新水沁路 678 号</p>
+          <p><b>地址：</b>大连市甘井子区新水泥路 678 号</p>
           <p><b>业务：</b>口腔医疗器械 · 临床端与技工端</p>
           <p><b>服务对象：</b>口腔诊所、医院口腔科、义齿加工企业</p>
         </div>
@@ -313,7 +314,7 @@ footer a:hover{color:#fff}
       <div>
         <h4>大连煜美医疗科技有限公司</h4>
         <p>DALIAN YUMEI MEDICAL TECHNOLOGY CO., LTD.</p>
-        <p>地址：大连市甘井子区新水沁路 678 号</p>
+        <p>地址：大连市甘井子区新水泥路 678 号</p>
         <p>口腔医疗器械 · 临床端与技工端</p>
       </div>
       <div class="foot-links">
