@@ -732,62 +732,118 @@
       let ch = 0;
       const ambientDots = [];
       const burstParticles = [];
+      const rockets = [];
+      const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const PALETTES = [
+        ['#fff3c4', '#f6d17a', '#ffad60', '#ff6b6b', '#ffe699'],
+        ['#ffffff', '#ffd700', '#ff8c42', '#ff3b30', '#ffb3ab'],
+        ['#fff7ae', '#7CFC9B', '#2ee6a8', '#00c2ff', '#b8fff1'],
+        ['#ffe6f7', '#ff7ad9', '#b388ff', '#7aa2ff', '#ffffff'],
+        ['#fff2b2', '#ffb703', '#fb8500', '#ff5400', '#ffe5d9']
+      ];
 
       function resizeCanvas() {
-        cw = canvas.width = window.innerWidth;
-        ch = canvas.height = window.innerHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        cw = window.innerWidth;
+        ch = window.innerHeight;
+        canvas.width = Math.floor(cw * dpr);
+        canvas.height = Math.floor(ch * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
 
       function initAmbientDots() {
         ambientDots.length = 0;
-        const count = Math.min(48, Math.max(22, Math.floor(window.innerWidth / 30)));
+        const count = Math.min(70, Math.max(30, Math.floor(window.innerWidth / 22)));
         for (let i = 0; i < count; i++) {
           ambientDots.push({
             x: Math.random() * cw,
             y: Math.random() * ch,
-            r: Math.random() * 1.8 + 0.6,
+            r: Math.random() * 1.9 + 0.6,
             vx: (Math.random() - 0.5) * 0.22,
             vy: -Math.random() * 0.35 - 0.1,
-            alpha: Math.random() * 0.5 + 0.2,
+            alpha: Math.random() * 0.55 + 0.2,
             phase: Math.random() * Math.PI * 2
           });
         }
       }
 
-      function launchFireworkBurst(x, y) {
-        const colors = ['#fff3c4', '#f6d17a', '#ffad60', '#ff6b6b', '#ffe699'];
-        const count = 42;
+      function pickPalette() {
+        return PALETTES[Math.floor(Math.random() * PALETTES.length)];
+      }
+
+      function launchFireworkBurst(x, y, palette, style, scale) {
+        const colors = palette || pickPalette();
+        const kind = style || ['peony', 'ring', 'willow', 'crackle'][Math.floor(Math.random() * 4)];
+        const s = scale || 1;
+        let count = kind === 'ring' ? 76 : kind === 'willow' ? 95 : 125;
+        count = Math.round(count * s * (cw < 640 ? 0.75 : 1));
         for (let i = 0; i < count; i++) {
-          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
-          const speed = Math.random() * 4.2 + 1.8;
+          if (burstParticles.length > 1100) break;
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * (kind === 'ring' ? 0.04 : 0.3);
+          let speed;
+          if (kind === 'ring') speed = (4.6 + Math.random() * 0.35) * s;
+          else if (kind === 'willow') speed = (Math.random() * 3.4 + 1.6) * s;
+          else speed = (Math.random() * 5.6 + 1.7) * s;
           burstParticles.push({
-            x,
-            y,
+            x, y, px: x, py: y,
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed,
-            r: Math.random() * 2.4 + 1.2,
+            r: Math.random() * 2.3 + 1.1,
             color: colors[i % colors.length],
             life: 1,
-            decay: Math.random() * 0.018 + 0.014
+            decay: kind === 'willow' ? Math.random() * 0.007 + 0.006 : Math.random() * 0.013 + 0.009,
+            gravity: kind === 'willow' ? 0.028 : 0.05,
+            drag: kind === 'willow' ? 0.992 : 0.984,
+            crackle: kind === 'crackle' && Math.random() < 0.4,
+            twinkle: Math.random() * Math.PI * 2
           });
         }
+        // bright core flash
+        burstParticles.push({ x, y, px: x, py: y, vx: 0, vy: 0, r: 16 * s, color: '#fff8dc', life: 0.55, decay: 0.09, gravity: 0, drag: 1, crackle: false, twinkle: 0, flash: true });
+      }
+
+      function launchRocket(tx, ty, big) {
+        if (rockets.length > 26) return;
+        const startX = tx + (Math.random() - 0.5) * cw * 0.16;
+        rockets.push({
+          x: startX, y: ch + 12, px: startX, py: ch + 12,
+          tx, ty,
+          vx: (tx - startX) / 52,
+          vy: -(ch + 12 - ty) / 52,
+          palette: pickPalette(),
+          big: !!big,
+          hue: Math.random() < 0.5 ? '#ffd98a' : '#fff3c4'
+        });
+      }
+
+      function randomRocket(big) {
+        launchRocket(cw * (0.12 + Math.random() * 0.76), ch * (0.14 + Math.random() * 0.3), big);
+      }
+
+      function grandFinale() {
+        for (let i = 0; i < 12; i++) {
+          setTimeout(() => randomRocket(i % 3 === 0), i * 135);
+        }
+        setTimeout(() => {
+          launchFireworkBurst(cw * 0.5, ch * 0.26, PALETTES[1], 'peony', 1.5);
+          launchFireworkBurst(cw * 0.22, ch * 0.34, PALETTES[3], 'ring', 1.25);
+          launchFireworkBurst(cw * 0.78, ch * 0.34, PALETTES[2], 'willow', 1.25);
+        }, 1750);
       }
 
       function tickCanvas() {
-        ctx.clearRect(0, 0, cw, ch);
+        // fade previous frame for light trails (keeps canvas transparent)
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillStyle = 'rgba(0,0,0,0.20)';
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.globalCompositeOperation = 'lighter';
 
         for (let i = 0; i < ambientDots.length; i++) {
           const d = ambientDots[i];
-          d.x += d.vx;
-          d.y += d.vy;
-          d.phase += 0.025;
-          if (d.y < -10) {
-            d.y = ch + 10;
-            d.x = Math.random() * cw;
-          }
+          d.x += d.vx; d.y += d.vy; d.phase += 0.025;
+          if (d.y < -10) { d.y = ch + 10; d.x = Math.random() * cw; }
           if (d.x < -10) d.x = cw + 10;
           if (d.x > cw + 10) d.x = -10;
-
           const twinkle = d.alpha * (0.65 + 0.35 * Math.sin(d.phase));
           ctx.beginPath();
           ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
@@ -795,36 +851,79 @@
           ctx.fill();
         }
 
+        for (let i = rockets.length - 1; i >= 0; i--) {
+          const r = rockets[i];
+          r.px = r.x; r.py = r.y;
+          r.x += r.vx; r.y += r.vy; r.vy += 0.035;
+          // sparkling trail
+          for (let k = 0; k < 3; k++) {
+            if (burstParticles.length > 1150) break;
+            burstParticles.push({
+              x: r.x + (Math.random() - 0.5) * 3, y: r.y + Math.random() * 8,
+              px: r.x, py: r.y,
+              vx: (Math.random() - 0.5) * 0.7, vy: Math.random() * 1.1 + 0.4,
+              r: Math.random() * 1.5 + 0.6, color: r.hue,
+              life: 0.8, decay: Math.random() * 0.05 + 0.035,
+              gravity: 0.012, drag: 0.97, crackle: false, twinkle: Math.random() * 6
+            });
+          }
+          ctx.beginPath();
+          ctx.moveTo(r.px, r.py); ctx.lineTo(r.x, r.y);
+          ctx.strokeStyle = 'rgba(255,240,200,0.95)';
+          ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.stroke();
+          if (r.y <= r.ty || r.vy >= -0.6) {
+            rockets.splice(i, 1);
+            launchFireworkBurst(r.x, r.y, r.palette, null, r.big ? 1.45 : 1);
+            if (r.big) setTimeout(() => launchFireworkBurst(r.x, r.y, r.palette, 'ring', 0.9), 130);
+          }
+        }
+
         for (let i = burstParticles.length - 1; i >= 0; i--) {
           const p = burstParticles[i];
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vy += 0.055;
-          p.vx *= 0.985;
-          p.vy *= 0.985;
+          p.px = p.x; p.py = p.y;
+          p.x += p.vx; p.y += p.vy;
+          p.vy += p.gravity;
+          p.vx *= p.drag; p.vy *= p.drag;
           p.life -= p.decay;
-
-          if (p.life <= 0) {
-            burstParticles.splice(i, 1);
-            continue;
+          p.twinkle += 0.35;
+          if (p.life <= 0) { burstParticles.splice(i, 1); continue; }
+          if (p.crackle && p.life < 0.45 && Math.random() < 0.16 && burstParticles.length < 1150) {
+            const a = Math.random() * Math.PI * 2, sp = Math.random() * 1.8 + 0.5;
+            burstParticles.push({
+              x: p.x, y: p.y, px: p.x, py: p.y,
+              vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+              r: 0.9, color: '#ffffff', life: 0.7, decay: 0.07,
+              gravity: 0.02, drag: 0.96, crackle: false, twinkle: 0
+            });
           }
-
+          const flicker = p.flash ? 1 : 0.72 + 0.28 * Math.sin(p.twinkle);
+          const alpha = Math.max(0, Math.min(1, p.life * flicker));
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
-          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y);
+          ctx.strokeStyle = p.color;
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = Math.max(0.6, p.r * p.life * (p.flash ? 0.22 : 0.85));
+          ctx.lineCap = 'round';
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, Math.max(0.4, p.r * p.life * (p.flash ? 0.55 : 0.62)), 0, Math.PI * 2);
           ctx.fillStyle = p.color;
           ctx.fill();
           ctx.globalAlpha = 1;
         }
-
+        ctx.globalCompositeOperation = 'source-over';
         requestAnimationFrame(tickCanvas);
       }
 
-      fireworksBtn.addEventListener('click', () => {
-        launchFireworkBurst(cw * 0.28, ch * 0.28);
-        setTimeout(() => launchFireworkBurst(cw * 0.72, ch * 0.24), 160);
-        setTimeout(() => launchFireworkBurst(cw * 0.5, ch * 0.36), 340);
-      });
+      fireworksBtn.addEventListener('click', grandFinale);
+
+      if (!reduceMotion) {
+        // opening volley, then a gentle ongoing show
+        for (let i = 0; i < 5; i++) setTimeout(() => randomRocket(i === 2), 350 + i * 320);
+        setInterval(() => {
+          if (!document.hidden && Math.random() < 0.82) randomRocket(Math.random() < 0.22);
+        }, 2600);
+      }
 
       window.addEventListener('resize', () => {
         resizeCanvas();
