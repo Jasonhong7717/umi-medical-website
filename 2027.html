@@ -148,6 +148,14 @@
           <span class="tabular-nums tracking-wider">2027.02.06</span>
         </div>
         <button
+          id="music-btn"
+          type="button"
+          class="px-3 py-1.5 rounded-full border border-amber-300/35 bg-amber-400/10 hover:bg-amber-400/20 text-amber-100 text-xs sm:text-sm font-medium transition-colors cursor-pointer"
+          title="播放或关闭背景音乐"
+        >
+          ♫ 背景音乐
+        </button>
+        <button
           id="fireworks-btn"
           type="button"
           class="px-3 py-1.5 rounded-full border border-amber-300/35 bg-amber-400/10 hover:bg-amber-400/20 text-amber-100 text-xs sm:text-sm font-medium transition-colors cursor-pointer"
@@ -914,6 +922,74 @@
         ctx.globalCompositeOperation = 'source-over';
         requestAnimationFrame(tickCanvas);
       }
+
+
+      // ---- Festive background music (synthesized, no audio file needed) ----
+      const musicBtn = document.getElementById('music-btn');
+      let audioCtx = null;
+      let musicOn = false;
+      let musicTimer = null;
+      let nextNoteTime = 0;
+      let stepIndex = 0;
+      const STEP_DUR = 60 / 112 / 2; // eighth notes at 112 bpm
+      const MELODY = [12,16,19,21,24,21,19,16, 14,16,19,16,21,19,16,14,
+                      12,16,19,21,24,26,24,21, 19,21,19,16,14,16,12,null];
+      const BASS = [0, null, 7, null, 9, null, 7, null];
+      function noteFreq(semi) { return 261.63 * Math.pow(2, semi / 12); }
+      function pluck(freq, time, vol, dur, type) {
+        const osc = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type || 'triangle';
+        osc.frequency.value = freq;
+        osc2.type = 'sine';
+        osc2.frequency.value = freq * 2;
+        const g2 = audioCtx.createGain(); g2.gain.value = 0.35;
+        gain.gain.setValueAtTime(0, time);
+        gain.gain.linearRampToValueAtTime(vol, time + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+        osc.connect(gain); osc2.connect(g2); g2.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(time); osc2.start(time);
+        osc.stop(time + dur + 0.05); osc2.stop(time + dur + 0.05);
+      }
+      function scheduleMusic() {
+        while (nextNoteTime < audioCtx.currentTime + 0.6) {
+          const step = stepIndex % 32;
+          const m = MELODY[step];
+          if (m !== null) pluck(noteFreq(m), nextNoteTime, 0.16, 0.85);
+          if (step % 4 === 0) {
+            const b = BASS[(step / 4) % 8];
+            if (b !== null) pluck(noteFreq(b - 12), nextNoteTime, 0.13, 1.6, 'sine');
+          }
+          if (step % 16 === 8) pluck(noteFreq(24), nextNoteTime, 0.05, 1.8, 'sine');
+          nextNoteTime += STEP_DUR;
+          stepIndex++;
+        }
+      }
+      function setMusic(on) {
+        if (on) {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          audioCtx.resume();
+          stepIndex = 0;
+          nextNoteTime = audioCtx.currentTime + 0.08;
+          scheduleMusic();
+          musicTimer = setInterval(scheduleMusic, 240);
+          musicOn = true;
+          musicBtn.textContent = '♫ 音乐开';
+        } else {
+          if (musicTimer) clearInterval(musicTimer);
+          musicTimer = null;
+          musicOn = false;
+          musicBtn.textContent = '♫ 背景音乐';
+        }
+      }
+      musicBtn.addEventListener('click', (e) => { e.stopPropagation(); setMusic(!musicOn); });
+      // Browsers/WeChat block sound before any tap: start on first touch anywhere.
+      document.addEventListener('pointerdown', function autoStart() {
+        document.removeEventListener('pointerdown', autoStart);
+        if (!musicOn) setMusic(true);
+      });
 
       fireworksBtn.addEventListener('click', grandFinale);
 
